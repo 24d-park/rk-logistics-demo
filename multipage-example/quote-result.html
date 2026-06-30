@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page 2 — Your quote</title>
+<style>
+  body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0f1729;color:#eaf0ff;
+       min-height:100vh;margin:0;display:grid;place-items:center;padding:24px}
+  .card{background:#16213a;border:1px solid #2a3b61;border-radius:16px;padding:28px;width:340px}
+  h1{font-size:22px;margin:0 0 6px}
+  p.sub{color:#93a4c8;margin:0 0 20px;font-size:14px}
+  .quote{border:1px solid #2a3b61;border-radius:12px;padding:13px 15px;margin-bottom:10px;
+         display:flex;justify-content:space-between;align-items:center;background:#1d2c4d}
+  .quote .name{font-weight:700;font-size:15px}
+  .quote .price{font-size:20px;font-weight:800}
+  .back{display:inline-block;margin-top:18px;color:#22d3ee;text-decoration:none;font-weight:700;font-size:14px}
+  .note{font-size:12px;color:#93a4c8;margin-top:14px;line-height:1.5}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>✅ Page 2</h1>
+    <p class="sub" id="summary">Reading your shipment…</p>
+
+    <div id="quotes"></div>
+
+    <!-- A plain link styled as a button = the simplest "go to another page" -->
+    <a class="back" href="index.html">← Back to Page 1</a>
+
+    <p class="note">This is a totally separate file. It only knows your numbers because Page 1 passed them through the URL.</p>
+  </div>
+
+<script>
+  // 1. Read the data that Page 1 put in the URL (?weight=120&dist=2790)
+  const params = new URLSearchParams(window.location.search);
+  const weight = +params.get('weight') || 1;
+  const dist   = +params.get('dist')   || 1;
+
+  // 2. Show what we received
+  document.getElementById('summary').textContent =
+    `Quote for ${weight} lbs over ${dist} mi:`;
+
+  // 3. Run the same simple price formula and display options
+  const base = 9 + dist*0.013 + weight*0.22*1.4;
+  const tiers = [['Standard',1.0],['Express',1.55],['Overnight',2.4]];
+  document.getElementById('quotes').innerHTML = tiers.map(t => `
+    <div class="quote">
+      <div class="name">${t[0]}</div>
+      <div class="price">$${(base*t[1]).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+    </div>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RK Logistics — Your Quote</title>
+<style>
+  :root{
+    --bg:#f3efe7; --ink:#1c1a17; --muted:#6f685d; --faint:#a39b8d;
+    --line:#e2dccf; --surface:#ece6da; --card:#fbf9f4;
+    --accent:#1f4d3a; --accent-soft:#e7efe9;
+    --ease:cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    -webkit-font-smoothing:antialiased; line-height:1.5; letter-spacing:-0.01em;
+  }
+  .topbar{
+    display:flex; align-items:center; gap:16px; padding:22px 40px; border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:20; background:rgba(243,239,231,.8); backdrop-filter:blur(12px);
+  }
+  .logo{display:flex; align-items:center; gap:11px; font-weight:600; font-size:17px; letter-spacing:-0.02em;
+        text-decoration:none; color:inherit; transition:opacity .3s var(--ease)}
+  .logo:hover{opacity:.65}
+  .logo .mark{width:30px; height:30px; border-radius:8px; background:var(--ink); display:grid; place-items:center; color:#fff; font-size:12px; font-weight:700}
+  .logo small{display:block; font-size:10px; color:var(--faint); font-weight:500; letter-spacing:1.5px; margin-top:1px}
+  .demo-badge{font-size:11px; font-weight:600; letter-spacing:.3px; color:var(--muted); border:1px solid var(--line); padding:5px 11px; border-radius:999px; margin-left:auto}
+
+  .wrap{max-width:680px; margin:0 auto; padding:64px 32px 96px}
+  .back{display:inline-flex; align-items:center; gap:6px; color:var(--muted); text-decoration:none; font-size:14px; font-weight:500; margin-bottom:28px; transition:color .3s var(--ease)}
+  .back:hover{color:var(--ink)}
+  .eyebrow{color:var(--accent); font-weight:600; letter-spacing:.12em; font-size:12px; text-transform:uppercase; margin-bottom:14px}
+  h1{font-size:clamp(28px,4.4vw,42px); line-height:1.06; margin:0 0 12px; font-weight:600; letter-spacing:-0.03em}
+  .route{color:var(--muted); font-size:16px; margin:0 0 36px}
+  .route b{color:var(--ink); font-weight:600}
+
+  /* selectable option buttons */
+  .opt{
+    width:100%; text-align:left; cursor:pointer; font-family:inherit;
+    background:var(--card); border:1.5px solid var(--line); border-radius:16px;
+    padding:20px 22px; margin-bottom:14px; display:flex; align-items:center; gap:18px;
+    transition:border-color .35s var(--ease), background .35s var(--ease), transform .35s var(--ease), box-shadow .35s var(--ease);
+  }
+  .opt:hover{transform:translateY(-2px); box-shadow:0 18px 40px -26px rgba(0,0,0,.22)}
+  .opt .check{
+    flex:none; width:22px; height:22px; border-radius:50%; border:2px solid var(--line);
+    display:grid; place-items:center; transition:border-color .35s var(--ease), background .35s var(--ease);
+  }
+  .opt .check svg{width:12px; height:12px; opacity:0; transform:scale(.5); transition:opacity .3s var(--ease), transform .3s var(--ease)}
+  .opt .info{flex:1}
+  .opt .name{font-weight:600; font-size:16px}
+  .opt .eta{color:var(--faint); font-size:13px; margin-top:3px}
+  .opt .price{font-size:24px; font-weight:600; letter-spacing:-0.02em}
+  .opt .pop{font-size:11px; font-weight:600; color:var(--accent); letter-spacing:.04em; margin-left:8px}
+
+  .opt.selected{border-color:var(--accent); background:var(--accent-soft)}
+  .opt.selected .check{border-color:var(--accent); background:var(--accent)}
+  .opt.selected .check svg{opacity:1; transform:scale(1)}
+
+  .confirm{
+    width:100%; margin-top:20px; padding:16px; border:none; border-radius:13px; cursor:pointer;
+    font-size:15px; font-weight:600; color:#fff; background:var(--ink); letter-spacing:-0.01em;
+    transition:transform .3s var(--ease), opacity .3s var(--ease);
+  }
+  .confirm:hover{transform:translateY(-2px); opacity:.92}
+  .confirm:disabled{opacity:.4; cursor:not-allowed; transform:none}
+  .msg{margin-top:18px; padding:16px 18px; border-radius:13px; background:var(--accent-soft); border:1px solid var(--accent);
+       color:var(--accent); font-weight:600; font-size:15px; display:none; animation:rise .5s var(--ease)}
+  .msg.show{display:block}
+  @keyframes rise{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
+  .note{font-size:12px; color:var(--faint); margin-top:22px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="logo" href="index.html" title="Back to start"><div class="mark">RK</div><div>RK Logistics<small>FREIGHT PLATFORM</small></div></a>
+  <span class="demo-badge">Demo · example data</span>
+</div>
+
+<div class="wrap">
+  <a class="back" href="index.html?step=1">← Back to walkthrough</a>
+  <div class="eyebrow">Step 1 · Your priced options</div>
+  <h1>Choose your shipping speed.</h1>
+  <p class="route" id="route">Loading your shipment…</p>
+
+  <div id="options"></div>
+
+  <button class="confirm" id="confirmBtn" disabled>Select an option to continue</button>
+  <div class="msg" id="msg"></div>
+
+  <p class="note">Example pricing generated by a demo formula. No real booking is made.</p>
+</div>
+
+<script>
+  // 1. Read the inputs the form passed through the URL
+  const p = new URLSearchParams(window.location.search);
+  const from = p.get('from') || 'Origin';
+  const to   = p.get('to')   || 'Destination';
+  const w  = Math.max(1, +p.get('weight') || 1);
+  const d  = Math.max(1, +p.get('dist')   || 1);
+  const sz = +p.get('size') || 1;
+
+  document.getElementById('route').innerHTML =
+    `<b>${from}</b> → <b>${to}</b> · ${w} lbs · ${d.toLocaleString()} mi`;
+
+  // 2. Same placeholder price formula as the form
+  const base = 9 + d*0.013 + w*0.22*sz;
+  function money(n){return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+  const tiers = [
+    {name:'RK Logistics Standard',  mult:1.0,  days:'5–7 business days', pop:false},
+    {name:'RK Logistics Express',   mult:1.55, days:'2 business days',   pop:true},
+    {name:'RK Logistics Overnight', mult:2.4,  days:'next business day', pop:false},
+  ];
+
+  // 3. Render each option as a selectable button
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const wrap = document.getElementById('options');
+  wrap.innerHTML = tiers.map((t,idx)=>`
+    <button class="opt" data-i="${idx}">
+      <span class="check">${check}</span>
+      <span class="info">
+        <span class="name">${t.name}${t.pop?'<span class="pop">★ Popular</span>':''}</span>
+        <span class="eta">${t.days}</span>
+      </span>
+      <span class="price">${money(base*t.mult)}</span>
+    </button>`).join('');
+
+  // 4. Selection logic — one selected at a time
+  let selected = null;
+  const confirmBtn = document.getElementById('confirmBtn');
+  const msg = document.getElementById('msg');
+  wrap.querySelectorAll('.opt').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      wrap.querySelectorAll('.opt').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selected = tiers[+btn.dataset.i];
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = `Continue with ${selected.name.replace('RK Logistics ','')} →`;
+      msg.classList.remove('show');
+    });
+  });
+
+  // 5. Confirm
+  confirmBtn.addEventListener('click',()=>{
+    if(!selected) return;
+    msg.textContent = `✓ ${selected.name} selected — ${money(base*selected.mult)}. (Demo: no real booking made.)`;
+    msg.classList.add('show');
+    confirmBtn.textContent = 'Selected ✓';
+    confirmBtn.disabled = true;
+  });
+</script>
+</body>
+</html>

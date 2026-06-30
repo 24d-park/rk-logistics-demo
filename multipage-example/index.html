@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page 1 — Enter shipment</title>
+<style>
+  body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0f1729;color:#eaf0ff;
+       min-height:100vh;margin:0;display:grid;place-items:center;padding:24px}
+  .card{background:#16213a;border:1px solid #2a3b61;border-radius:16px;padding:28px;width:340px}
+  h1{font-size:22px;margin:0 0 6px}
+  p.sub{color:#93a4c8;margin:0 0 20px;font-size:14px}
+  label{display:block;font-size:13px;color:#93a4c8;font-weight:600;margin:14px 0 6px}
+  input{width:100%;padding:11px 13px;border-radius:10px;border:1px solid #2a3b61;
+        background:#1d2c4d;color:#eaf0ff;font-size:15px;outline:none;box-sizing:border-box}
+  input:focus{border-color:#3b82f6}
+  .btn{width:100%;margin-top:20px;padding:13px;border:none;border-radius:11px;cursor:pointer;
+       font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#3b82f6,#2563eb)}
+  .note{font-size:12px;color:#93a4c8;margin-top:14px;line-height:1.5}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>📦 Page 1</h1>
+    <p class="sub">Type your shipment, then click the button. It will load a SECOND, real page and carry your numbers with it.</p>
+
+    <label>Weight (lbs)</label>
+    <input id="weight" type="number" value="120" min="1">
+
+    <label>Distance (mi)</label>
+    <input id="dist" type="number" value="2790" min="1">
+
+    <button class="btn" id="go">Get Quote →</button>
+
+    <p class="note">Watch the browser address bar after you click — you'll see your numbers ride along in the URL.</p>
+  </div>
+
+<script>
+  // When the button is clicked, read the two inputs and travel to page 2.
+  document.getElementById('go').addEventListener('click', () => {
+    const weight = document.getElementById('weight').value;
+    const dist   = document.getElementById('dist').value;
+
+    // This is the actual "go to a new page" line.
+    // The ?weight=...&dist=... part is a "query string" — it hands data to the next page.
+    window.location.href = `quote-result.html?weight=${weight}&dist=${dist}`;
+  });
+</script>
+</body>
+</html>
