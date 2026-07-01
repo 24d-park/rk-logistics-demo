@@ -51,6 +51,18 @@
     border:1px solid var(--line); padding:5px 11px; border-radius:999px;
   }
   .dots{display:flex; gap:10px; margin-left:auto}
+  .fsbtn{
+    margin-left:16px; width:34px; height:34px; border-radius:9px; border:1px solid var(--line);
+    background:var(--card); color:var(--muted); cursor:pointer; font-size:15px; line-height:1;
+    display:grid; place-items:center;
+    transition:border-color .3s var(--ease), color .3s var(--ease), transform .3s var(--ease);
+  }
+  .fsbtn:hover{border-color:var(--ink); color:var(--ink); transform:translateY(-1px)}
+  /* presenting mode — bigger type for projecting */
+  body.presenting .stage{padding-top:96px; padding-bottom:96px}
+  body.presenting .slide{max-width:1040px}
+  body.presenting h1{font-size:clamp(38px,5.4vw,62px)}
+  body.presenting .lead{font-size:clamp(18px,2.2vw,23px)}
   .dots button{
     width:8px; height:8px; border-radius:50%; border:none; background:var(--line);
     cursor:pointer; padding:0; transition:transform .4s var(--ease), background .4s var(--ease);
@@ -179,7 +191,33 @@
   }
   .flow .box .ic{font-size:26px; margin-bottom:8px}
   .flow .box .t{font-weight:600; font-size:14px}
-  .flow .arrow{font-size:22px; color:var(--faint)}
+  .flow .arrow{font-size:22px; color:var(--faint); position:relative}
+  /* ambient travelling dot along the flow — NOT interactive, no hover */
+  .flow .arrow .pulse{
+    position:absolute; left:50%; top:50%; width:7px; height:7px; margin:-3.5px 0 0 -3.5px;
+    border-radius:50%; background:var(--accent); opacity:0;
+  }
+  .slide.show .flow .arrow:nth-of-type(2) .pulse{animation:travel 2.6s var(--ease) infinite}
+  .slide.show .flow .arrow:nth-of-type(4) .pulse{animation:travel 2.6s var(--ease) 1.3s infinite}
+  @keyframes travel{
+    0%{opacity:0; transform:translateX(-14px) scale(.6)}
+    20%{opacity:1}
+    80%{opacity:1}
+    100%{opacity:0; transform:translateX(14px) scale(.6)}
+  }
+
+  /* admin status filter chips */
+  .filters{display:flex; gap:9px; flex-wrap:wrap; margin-bottom:18px}
+  .chip{
+    font-size:13px; font-weight:600; padding:7px 15px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--line); background:var(--card); color:var(--muted); letter-spacing:-0.01em;
+    transition:border-color .3s var(--ease), color .3s var(--ease), background .3s var(--ease);
+  }
+  .chip:hover{border-color:var(--ink); color:var(--ink)}
+  .chip.active{background:var(--ink); border-color:var(--ink); color:#fff}
+  .chip .c{opacity:.6; font-weight:500; margin-left:5px}
+  tbody tr.hide{display:none}
+  .empty-row td{color:var(--faint); text-align:center; padding:28px 12px; font-size:14px}
 
   .bullets{list-style:none; padding:0; margin:0}
   .bullets li{padding:16px 0 16px 32px; position:relative; border-bottom:1px solid var(--line); font-size:16px; color:var(--ink)}
@@ -270,6 +308,7 @@
   <button class="logo" id="homeBtn" title="Back to start"><div class="mark" style="font-size:12px;font-weight:700">RK</div><div>RK Logistics<small>FREIGHT PLATFORM</small></div></button>
   <span class="demo-badge">Demo · example data</span>
   <div class="dots" id="dots"></div>
+  <button class="fsbtn" id="fsBtn" title="Present (F)">⛶</button>
 </div>
 <div class="progress"><div class="fill" id="fill"></div></div>
 
@@ -330,6 +369,7 @@
         <div class="stat"><div class="n" data-to="98.6" data-suffix="%" data-dec="1">0%</div><div class="l">On-time rate</div></div>
       </div>
       <div class="card">
+        <div class="filters" id="filters"></div>
         <table>
           <thead><tr><th>Shipment</th><th>Route</th><th>Service</th><th>Price</th><th>Status</th></tr></thead>
           <tbody id="shipRows"></tbody>
@@ -371,9 +411,9 @@
       </div>
       <div class="flow">
         <div class="box"><div class="ic">🏢</div><div class="t">Partner's website</div></div>
-        <div class="arrow">→</div>
+        <div class="arrow">→<span class="pulse"></span></div>
         <div class="box"><div class="ic">⚡</div><div class="t">RK Logistics</div></div>
-        <div class="arrow">→</div>
+        <div class="arrow">→<span class="pulse"></span></div>
         <div class="box"><div class="ic">💲</div><div class="t">Instant quote back</div></div>
       </div>
       <h2>What that unlocks for a partner</h2>
@@ -513,7 +553,25 @@
     if(e.key==='ArrowRight') nextBtn.click();
     if(e.key==='ArrowLeft') go(i-1);
     if(e.key==='n'||e.key==='N'){ if(!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) toggleNotes(); }
+    if(e.key==='f'||e.key==='F'){ if(!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) togglePresent(); }
   });
+
+  // ---- present / fullscreen mode ----
+  const fsBtn = document.getElementById('fsBtn');
+  function togglePresent(){
+    if(document.fullscreenElement){
+      document.exitFullscreen().catch(()=>{});
+    } else {
+      document.documentElement.requestFullscreen().catch(()=>{
+        // fullscreen may be blocked (e.g. file:// in some browsers) — still boost type size
+        document.body.classList.toggle('presenting');
+      });
+    }
+  }
+  document.addEventListener('fullscreenchange',()=>{
+    document.body.classList.toggle('presenting', !!document.fullscreenElement);
+  });
+  fsBtn.addEventListener('click',togglePresent);
 
   // Home button -> back to the title slide
   document.getElementById('homeBtn').addEventListener('click',()=>go(0));
@@ -551,10 +609,36 @@
   ];
 
   document.getElementById('shipRows').innerHTML = ships.map((s,idx)=>`
-    <tr data-i="${idx}">
+    <tr data-i="${idx}" data-status="${s[4]}">
       <td><b>${s[0]}</b></td><td>${s[1]}</td><td>${s[2]}</td><td>${s[3]}</td>
       <td><span class="pill ${s[5]?'live':''}"><span class="marker"></span>${s[4]}</span> <span class="chev">›</span></td>
-    </tr>`).join('');
+    </tr>`).join('') + `<tr class="empty-row hide" id="emptyRow"><td colspan="5">No shipments with this status.</td></tr>`;
+
+  // ---- admin status filter chips ----
+  const statuses = ['Quoted','Booked','In Transit','Delivered'];
+  const counts = statuses.map(st => ships.filter(s=>s[4]===st).length);
+  const filterWrap = document.getElementById('filters');
+  filterWrap.innerHTML =
+    `<button class="chip active" data-f="All">All<span class="c">${ships.length}</span></button>` +
+    statuses.map((st,k)=>`<button class="chip" data-f="${st}">${st}<span class="c">${counts[k]}</span></button>`).join('');
+
+  const emptyRow = document.getElementById('emptyRow');
+  function applyFilter(f){
+    let shown = 0;
+    document.querySelectorAll('#shipRows tr[data-status]').forEach(tr=>{
+      const match = (f==='All' || tr.dataset.status===f);
+      tr.classList.toggle('hide', !match);
+      if(match) shown++;
+    });
+    emptyRow.classList.toggle('hide', shown>0);
+  }
+  filterWrap.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click',()=>{
+      filterWrap.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      applyFilter(chip.dataset.f);
+    });
+  });
 
   // ---- shipment detail drawer ----
   const overlay = document.getElementById('overlay');
