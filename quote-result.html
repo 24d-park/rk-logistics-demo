@@ -72,6 +72,19 @@
   .msg.show{display:block}
   @keyframes rise{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
   .note{font-size:12px; color:var(--faint); margin-top:22px}
+
+  /* route map (offline stylized US map) */
+  .map-card{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 18px 10px; margin:0 0 34px}
+  .map-card svg{width:100%; height:auto; display:block; overflow:visible}
+  .us-outline{fill:var(--surface); stroke:var(--line); stroke-width:1.6; stroke-linejoin:round}
+  .ctx-dot{fill:var(--line)}
+  .route-line{fill:none; stroke:var(--accent); stroke-width:2.6; stroke-linecap:round}
+  .o-dot{fill:var(--muted)}
+  .d-dot{fill:var(--accent)}
+  .trav{fill:var(--accent)}
+  .lbl{fill:var(--ink); font-family:inherit; font-size:22px; font-weight:600; letter-spacing:-0.5px}
+  .lbl.o{fill:var(--muted)}
+  .map-cap{font-size:12px; color:var(--faint); text-align:center; margin:8px 0 4px}
 </style>
 </head>
 <body>
@@ -86,6 +99,28 @@
   <div class="eyebrow">Step 1 · Your priced options</div>
   <h1>Choose your shipping speed.</h1>
   <p class="route" id="route">Loading your shipment…</p>
+
+  <div class="map-card" id="mapCard">
+    <svg viewBox="40 30 880 500" role="img" aria-label="Shipment route map">
+      <path class="us-outline" d="M118,74 L300,66 L490,64 L680,66 L858,72 L878,96 L860,140 L836,175 L812,215 L792,268 L775,318 L762,352 L780,392 L772,452 L748,480 L730,438 L710,392 L648,398 L575,408 L558,392 L512,388 L470,392 L452,432 L430,400 L410,362 L300,352 L200,358 L150,360 L132,338 L108,285 L92,232 L100,150 L118,74 Z"/>
+      <!-- faint context cities -->
+      <g>
+        <circle class="ctx-dot" cx="618" cy="205" r="3.5"/>
+        <circle class="ctx-dot" cx="375" cy="258" r="3.5"/>
+        <circle class="ctx-dot" cx="468" cy="378" r="3.5"/>
+        <circle class="ctx-dot" cx="700" cy="330" r="3.5"/>
+        <circle class="ctx-dot" cx="128" cy="110" r="3.5"/>
+        <circle class="ctx-dot" cx="530" cy="350" r="3.5"/>
+        <circle class="ctx-dot" cx="560" cy="150" r="3.5"/>
+        <circle class="ctx-dot" cx="268" cy="240" r="3.5"/>
+        <circle class="ctx-dot" cx="258" cy="330" r="3.5"/>
+        <circle class="ctx-dot" cx="782" cy="235" r="3.5"/>
+      </g>
+      <!-- dynamic route drawn here -->
+      <g id="routeLayer"></g>
+    </svg>
+    <p class="map-cap" id="mapCap"></p>
+  </div>
 
   <div id="options"></div>
 
@@ -106,6 +141,97 @@
 
   document.getElementById('route').innerHTML =
     `<b>${from}</b> → <b>${to}</b> · ${w} lbs · ${d.toLocaleString()} mi`;
+
+  // ---- route map: pre-placed cities on the stylized US map ----
+  // coords are SVG x/y tuned to the outline above (viewBox 40 30 880 500)
+  const CITIES = {
+    'new york':[800,120],'newark':[795,128],'nyc':[800,120],'boston':[820,100],
+    'philadelphia':[778,140],'washington':[760,165],'baltimore':[765,155],
+    'atlanta':[690,300],'miami':[760,470],'orlando':[740,440],'charlotte':[720,270],
+    'chicago':[560,150],'detroit':[620,140],'cleveland':[660,155],'columbus':[645,175],
+    'houston':[470,388],'dallas':[455,340],'austin':[440,375],'san antonio':[425,395],
+    'denver':[350,240],'phoenix':[230,330],'las vegas':[175,290],'salt lake city':[248,205],
+    'los angeles':[120,315],'la':[120,315],'san diego':[135,345],'san francisco':[92,235],
+    'san jose':[100,248],'seattle':[135,70],'portland':[120,95],'sacramento':[105,222],
+    'minneapolis':[490,120],'kansas city':[490,220],'st louis':[540,215],'st. louis':[540,215],
+    'nashville':[625,265],'memphis':[560,285],'new orleans':[555,400],'oklahoma city':[450,290],
+    'tampa':[725,450]
+  };
+  function norm(s){ return (s||'').toLowerCase().replace(/,.*$/,'').replace(/[^a-z ]/g,'').trim(); }
+  function lookup(name){
+    const n = norm(name);
+    if(CITIES[n]) return CITIES[n];
+    for(const k in CITIES){ if(n.includes(k)||k.includes(n)) return CITIES[k]; }
+    return null;
+  }
+
+  (function drawMap(){
+    const A = lookup(from), B = lookup(to);
+    const layer = document.getElementById('routeLayer');
+    const cap = document.getElementById('mapCap');
+    const svgns = 'http://www.w3.org/2000/svg';
+    if(!A || !B){
+      // graceful fallback — hide the map if we can't place a city
+      document.getElementById('mapCard').style.display = 'none';
+      return;
+    }
+    // gentle upward arc between the two points (quadratic curve)
+    const mx=(A[0]+B[0])/2, my=(A[1]+B[1])/2;
+    const dx=B[0]-A[0], dy=B[1]-A[1];
+    const len=Math.hypot(dx,dy);
+    const lift=Math.min(90, len*0.22);
+    const cx=mx, cy=my - lift; // control point pulled up
+    const dPath=`M${A[0]},${A[1]} Q${cx},${cy} ${B[0]},${B[1]}`;
+
+    const path=document.createElementNS(svgns,'path');
+    path.setAttribute('class','route-line'); path.setAttribute('d',dPath);
+    layer.appendChild(path);
+
+    // endpoints
+    const oDot=document.createElementNS(svgns,'circle');
+    oDot.setAttribute('class','o-dot'); oDot.setAttribute('cx',A[0]); oDot.setAttribute('cy',A[1]); oDot.setAttribute('r','7');
+    const dDot=document.createElementNS(svgns,'circle');
+    dDot.setAttribute('class','d-dot'); dDot.setAttribute('cx',B[0]); dDot.setAttribute('cy',B[1]); dDot.setAttribute('r','8');
+    layer.appendChild(oDot); layer.appendChild(dDot);
+
+    // labels (shortened city names) — place below dot on the far coasts to avoid clipping
+    function short(s){ return s.split(',')[0]; }
+    function placeLabel(el, x, y, name){
+      el.textContent = short(name);
+      if(x < 165){ el.setAttribute('text-anchor','start'); el.setAttribute('x', x); el.setAttribute('y', y+30); }
+      else if(x > 760){ el.setAttribute('text-anchor','end'); el.setAttribute('x', x); el.setAttribute('y', y-16); }
+      else { el.setAttribute('text-anchor','middle'); el.setAttribute('x', x); el.setAttribute('y', y-18); }
+    }
+    const oLbl=document.createElementNS(svgns,'text');
+    oLbl.setAttribute('class','lbl o'); placeLabel(oLbl, A[0], A[1], from);
+    const dLbl=document.createElementNS(svgns,'text');
+    dLbl.setAttribute('class','lbl'); placeLabel(dLbl, B[0], B[1], to);
+    layer.appendChild(oLbl); layer.appendChild(dLbl);
+
+    // travelling dot animation along the path
+    const trav=document.createElementNS(svgns,'circle');
+    trav.setAttribute('class','trav'); trav.setAttribute('r','5.5');
+    layer.appendChild(trav);
+
+    // animate the line drawing in, then run the travelling dot
+    const total=path.getTotalLength();
+    path.style.strokeDasharray=total; path.style.strokeDashoffset=total;
+    path.style.transition='stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1)';
+    requestAnimationFrame(()=>{ path.style.strokeDashoffset=0; });
+
+    let start=null;
+    function fly(ts){
+      if(!start) start=ts;
+      const loop=2400, t=((ts-start)%loop)/loop;
+      const pt=path.getPointAtLength(t*total);
+      trav.setAttribute('cx',pt.x); trav.setAttribute('cy',pt.y);
+      trav.setAttribute('opacity', t<0.06||t>0.94 ? 0 : 1);
+      requestAnimationFrame(fly);
+    }
+    setTimeout(()=>requestAnimationFrame(fly), 1100);
+
+    cap.textContent = `${short(from)} → ${short(to)} · ~${d.toLocaleString()} mi · illustrative route`;
+  })();
 
   // 2. Same placeholder price formula as the form
   const base = 9 + d*0.013 + w*0.22*sz;
