@@ -218,10 +218,49 @@
   .navbtn.primary{background:var(--ink); border-color:var(--ink); color:#fff}
   .navbtn:disabled{opacity:.3; cursor:not-allowed; transform:none}
 
+  /* quote button loading state */
+  .btn.loading{opacity:.92; cursor:progress}
+  .btn .spin{
+    display:inline-block; width:14px; height:14px; margin-right:9px; vertical-align:-2px;
+    border:2px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%;
+    animation:spin .6s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* API request/response (static — not interactive) */
+  .io{display:grid; grid-template-columns:1fr auto 1fr; gap:18px; align-items:center; margin:4px 0 32px}
+  .io-h{font-size:12px; color:var(--muted); font-weight:600; letter-spacing:.04em; margin-bottom:10px; display:flex; align-items:center; gap:7px}
+  .io-dot{width:7px; height:7px; border-radius:50%; background:var(--faint)}
+  .io-dot.out{background:var(--accent)}
+  .io-arrow{color:var(--faint); font-size:20px; align-self:center; margin-top:22px}
+  .code{
+    margin:0; background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    padding:16px 18px; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:12.5px; line-height:1.6; color:var(--ink); white-space:pre-wrap; overflow-x:auto;
+  }
+
+  /* speaker notes */
+  .khint{color:var(--faint); font-size:12px; margin-left:14px}
+  .notes{
+    position:fixed; right:24px; bottom:88px; width:330px; max-width:calc(100vw - 48px); z-index:60;
+    background:var(--ink); color:#fff; border-radius:16px; padding:18px 20px;
+    box-shadow:0 24px 60px -24px rgba(0,0,0,.5);
+    opacity:0; transform:translateY(10px); pointer-events:none;
+    transition:opacity .35s var(--ease), transform .35s var(--ease);
+  }
+  .notes.open{opacity:1; transform:none; pointer-events:auto}
+  .notes-h{display:flex; align-items:center; justify-content:space-between; font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.55); margin-bottom:10px}
+  .notes-x{background:none; border:none; color:rgba(255,255,255,.55); font-size:14px; cursor:pointer; padding:0; line-height:1; transition:color .3s var(--ease)}
+  .notes-x:hover{color:#fff}
+  .notes p{margin:0; font-size:14px; line-height:1.55; color:rgba(255,255,255,.92)}
+  .notes-hint{margin-top:12px; font-size:11px; color:rgba(255,255,255,.4)}
+
   @media(max-width:760px){
     .topbar,.nav,.stage{padding-left:22px; padding-right:22px}
-    .grid2,.stats,.big,.row,.hero{grid-template-columns:1fr}
-    .flow .arrow{transform:rotate(90deg)}
+    .grid2,.stats,.big,.row,.hero,.io{grid-template-columns:1fr}
+    .flow .arrow,.io-arrow{transform:rotate(90deg)}
+    .io-arrow{margin-top:0}
+    .khint{display:none}
   }
 </style>
 </head>
@@ -285,10 +324,10 @@
     <p class="lead anim">Every quote and shipment, live, in one place — so nothing slips through the cracks. Example data shown.</p>
     <div class="anim">
       <div class="stats">
-        <div class="stat"><div class="n">142</div><div class="l">Quotes today</div></div>
-        <div class="stat"><div class="n">$38,420</div><div class="l">Revenue today</div></div>
-        <div class="stat"><div class="n">57</div><div class="l">Active shipments</div></div>
-        <div class="stat"><div class="n">98.6%</div><div class="l">On-time rate</div></div>
+        <div class="stat"><div class="n" data-to="142">0</div><div class="l">Quotes today</div></div>
+        <div class="stat"><div class="n" data-to="38420" data-prefix="$">$0</div><div class="l">Revenue today</div></div>
+        <div class="stat"><div class="n" data-to="57">0</div><div class="l">Active shipments</div></div>
+        <div class="stat"><div class="n" data-to="98.6" data-suffix="%" data-dec="1">0%</div><div class="l">On-time rate</div></div>
       </div>
       <div class="card">
         <table>
@@ -306,6 +345,30 @@
     <h1 class="anim">Other companies plug right in.</h1>
     <p class="lead anim">Partners connect their systems once — then quoting, booking, and tracking happen automatically. No phone calls, no manual work.</p>
     <div class="card anim">
+      <div class="io">
+        <div>
+          <div class="io-h"><span class="io-dot"></span>Partner sends</div>
+          <pre class="code">POST /v1/quote
+{
+  "from": "New York, NY",
+  "to":   "Los Angeles, CA",
+  "weight_lbs": 120,
+  "freight": "pallet"
+}</pre>
+        </div>
+        <div class="io-arrow">→</div>
+        <div>
+          <div class="io-h"><span class="io-dot out"></span>RK returns</div>
+          <pre class="code">200 OK
+{
+  "quote_id": "RK-8842",
+  "options": [
+    { "service": "Standard", "price": 611 },
+    { "service": "Express",  "price": 842 }
+  ]
+}</pre>
+        </div>
+      </div>
       <div class="flow">
         <div class="box"><div class="ic">🏢</div><div class="t">Partner's website</div></div>
         <div class="arrow">→</div>
@@ -350,6 +413,7 @@
 
 <div class="nav">
   <span class="step" id="stepLabel">Title</span>
+  <span class="khint">← → to move · N for notes</span>
   <div class="spacer"></div>
   <button class="navbtn" id="prevBtn">← Back</button>
   <button class="navbtn primary" id="nextBtn">Next →</button>
@@ -368,6 +432,13 @@
   <p class="note">Example record · demo data only.</p>
 </aside>
 
+<!-- speaker notes (press N) -->
+<div class="notes" id="notes">
+  <div class="notes-h"><span>Speaker note</span><button class="notes-x" id="notesClose" title="Hide (N)">✕</button></div>
+  <p id="notesText"></p>
+  <div class="notes-hint">Press N to hide · only you see this</div>
+</div>
+
 <script>
   const slides = [...document.querySelectorAll('.slide')];
   const labels = ['Title','Step 1 · Customer','Step 2 · Admin','Step 3 · API','Step 4 · Opportunity'];
@@ -377,6 +448,20 @@
   const nextBtn = document.getElementById('nextBtn');
   const stepLabel = document.getElementById('stepLabel');
   let i = 0;
+
+  // speaker notes — one line per slide
+  const notes = [
+    "Open here. One line: we turn a phone-call process into a few seconds on a screen. Then hit Start.",
+    "Let them try the form. Point out: no login, no wait — a customer gets priced options instantly.",
+    "This is the 'real operation' beat. Watch the stats count up, then click any row to open a live shipment.",
+    "The scale story. Partners send one request, get quotes back — no manual work. Keep it high-level.",
+    "The close. Lead with lost checkouts (30%), then the win-win. Invite the money conversation.",
+  ];
+  const notesEl = document.getElementById('notes');
+  const notesText = document.getElementById('notesText');
+  function refreshNotes(){ notesText.textContent = notes[i] || ''; }
+  function toggleNotes(){ notesEl.classList.toggle('open'); refreshNotes(); }
+  document.getElementById('notesClose').addEventListener('click',()=>notesEl.classList.remove('open'));
 
   slides.forEach((_,idx)=>{
     const b=document.createElement('button');
@@ -398,6 +483,28 @@
     prevBtn.disabled = (i===0);
     nextBtn.textContent = (i===slides.length-1) ? 'Restart ↻' : 'Next →';
     window.scrollTo({top:0,behavior:'smooth'});
+    if(notesEl.classList.contains('open')) refreshNotes();
+    if(i===2) runCounters();
+  }
+
+  // count-up for the admin stats — reruns each time Step 2 is shown
+  function runCounters(){
+    document.querySelectorAll('.stat .n[data-to]').forEach(el=>{
+      const to  = parseFloat(el.dataset.to);
+      const dec = parseInt(el.dataset.dec||'0',10);
+      const pre = el.dataset.prefix||'';
+      const suf = el.dataset.suffix||'';
+      const fmt = v => pre + (dec>0 ? v.toFixed(dec) : Math.round(v).toLocaleString()) + suf;
+      const dur = 1100, t0 = performance.now();
+      function tick(t){
+        const p = Math.min(1,(t-t0)/dur);
+        const e = 1-Math.pow(1-p,3); // easeOutCubic
+        el.textContent = fmt(to*e);
+        if(p<1) requestAnimationFrame(tick);
+        else el.textContent = fmt(to);
+      }
+      requestAnimationFrame(tick);
+    });
   }
   prevBtn.addEventListener('click',()=>go(i-1));
   nextBtn.addEventListener('click',()=>{ i===slides.length-1 ? go(0) : go(i+1); });
@@ -405,6 +512,7 @@
   document.addEventListener('keydown',e=>{
     if(e.key==='ArrowRight') nextBtn.click();
     if(e.key==='ArrowLeft') go(i-1);
+    if(e.key==='n'||e.key==='N'){ if(!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) toggleNotes(); }
   });
 
   // Home button -> back to the title slide
@@ -416,12 +524,18 @@
 
   // ---- Get Quote -> navigate to a real results page, passing inputs in the URL ----
   document.getElementById('goQuote').addEventListener('click',()=>{
+    const btn = document.getElementById('goQuote');
+    if(btn.classList.contains('loading')) return;
     const from = encodeURIComponent(document.getElementById('from').value);
     const to   = encodeURIComponent(document.getElementById('to').value);
     const w    = document.getElementById('weight').value;
     const d    = document.getElementById('dist').value;
     const sz   = document.getElementById('size').value;
-    window.location.href = `quote-result.html?from=${from}&to=${to}&weight=${w}&dist=${d}&size=${sz}`;
+    btn.classList.add('loading');
+    btn.innerHTML = '<span class="spin"></span>Finding your best rates…';
+    setTimeout(()=>{
+      window.location.href = `quote-result.html?from=${from}&to=${to}&weight=${w}&dist=${d}&size=${sz}`;
+    }, 750);
   });
 
   // ---- admin table (example data) ----
